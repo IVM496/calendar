@@ -1,0 +1,16 @@
+{
+  "name": "Мой Календарь",
+  "short_name": "Календарь",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#4a6cf7",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='100' fill='%234a6cf7'/%3E%3Crect x='96' y='128' width='320' height='288' rx='32' fill='%23ffffff'/%3E%3Crect x='96' y='128' width='320' height='80' rx='32' fill='%23ff5b5b'/%3E%3Ccircle cx='176' cy='272' r='20' fill='%234a6cf7'/%3E%3Ccircle cx='256' cy='272' r='20' fill='%234a6cf7'/%3E%3Ccircle cx='336' cy='272' r='20' fill='%234a6cf7'/%3E%3Ccircle cx='176' cy='344' r='20' fill='%234a6cf7'/%3E%3Ccircle cx='256' cy='344' r='20' fill='%234a6cf7'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
