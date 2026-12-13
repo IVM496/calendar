@@ -2,311 +2,814 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Мой календарь</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Календарь</title>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#4a6cf7">
     <style>
         :root {
-            --bg: #f4f4f9; --card: #ffffff; --text: #333333; --muted: #777777;
-            --item-bg: #f8f9fa; --hover: #eef1ff; --border: #cccccc;
-            --accent: #4a6cf7; --accent-hover: #3a57d7; --danger: #ff5b5b;
+            --bg: #f4f4f9;
+            --card: #ffffff;
+            --text: #222222;
+            --muted: #777777;
+            --item-bg: #f8f9fa;
+            --hover: #eef1ff;
+            --border: #e0e0e6;
+            --accent: #4a6cf7;
+            --accent-hover: #3a57d7;
+            --danger: #ff5b5b;
+            --success: #22c55e;
         }
         body.dark {
-            --bg: #121212; --card: #1e1e24; --text: #e4e4e7; --muted: #a1a1aa;
-            --item-bg: #27272f; --hover: #2e3244; --border: #3f3f46;
-            --accent: #5c7cfa; --accent-hover: #4c6ef5;
+            --bg: #121212;
+            --card: #1e1e24;
+            --text: #e4e4e7;
+            --muted: #a1a1aa;
+            --item-bg: #27272f;
+            --hover: #2e3244;
+            --border: #33333d;
+            --accent: #5c7cfa;
+            --accent-hover: #4c6ef5;
         }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body {
-            font-family: system-ui, -apple-system, sans-serif; background-color: var(--bg);
-            color: var(--text); display: flex; flex-direction: column; align-items: center;
-            padding: 16px; margin: 0; transition: background 0.2s, color 0.2s;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            transition: background 0.2s, color 0.2s;
         }
-        .top-bar {
-            max-width: 900px; width: 100%; display: flex; justify-content: space-between;
-            align-items: center; gap: 8px; margin-bottom: 15px; flex-wrap: wrap;
+        .status-bar {
+            max-width: 900px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 2px 4px 8px 4px;
+            font-size: 13px;
+            color: var(--muted);
         }
-        .status-badge { font-size: 13px; color: var(--muted); }
-        .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-        .container { display: flex; gap: 20px; max-width: 900px; width: 100%; flex-wrap: wrap; }
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--muted);
+        }
+        .status-dot.online { background: var(--success); }
+        .status-dot.syncing { background: #f59e0b; }
+        .status-dot.error { background: var(--danger); }
+
+        .gear-btn {
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s, transform 0.2s;
+        }
+        .gear-btn:hover { background: var(--hover); }
+        .gear-btn:active { transform: rotate(45deg); }
+
+        .container {
+            display: flex;
+            gap: 14px;
+            max-width: 900px;
+            width: 100%;
+            flex: 1;
+            flex-wrap: wrap;
+        }
         .calendar-box, .notes-box {
-            background: var(--card); padding: 20px; border-radius: 12px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+            background: var(--card);
+            padding: 16px;
+            border-radius: 14px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.08);
         }
-        .calendar-box { flex: 2; min-width: 290px; }
+        .calendar-box { flex: 1.4; min-width: 290px; }
         .notes-box { flex: 1; min-width: 280px; display: flex; flex-direction: column; }
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
-        button {
-            background: var(--accent); color: white; border: none; padding: 8px 14px;
-            border-radius: 6px; cursor: pointer; font-size: 14px;
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
         }
-        button:hover { background: var(--accent-hover); }
-        .secondary-btn { background: var(--card); color: var(--text); border: 1px solid var(--border); }
-        .secondary-btn:hover { background: var(--hover); }
-        .weekdays, .days { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; gap: 5px; }
-        .weekdays div { font-weight: bold; color: var(--muted); padding: 8px 0; font-size: 13px; }
-        .days div { padding: 12px 0; border-radius: 8px; cursor: pointer; position: relative; }
+        .nav-btn {
+            background: var(--item-bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 6px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .nav-btn:hover { background: var(--hover); }
+
+        .weekdays, .days {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            gap: 4px;
+        }
+        .weekdays div {
+            font-weight: 600;
+            color: var(--muted);
+            padding: 6px 0;
+            font-size: 12px;
+        }
+        .days div {
+            padding: 11px 0;
+            border-radius: 10px;
+            cursor: pointer;
+            position: relative;
+            font-size: 15px;
+            user-select: none;
+        }
         .days div:hover:not(.empty) { background: var(--hover); }
-        .days .today { border: 2px solid var(--accent); font-weight: bold; }
-        .days .selected { background: var(--accent) !important; color: white; }
+        .days .today { border: 2px solid var(--accent); font-weight: 700; }
+        .days .selected { background: var(--accent) !important; color: #ffffff; font-weight: 600; }
         .days .has-note::after {
-            content: ''; width: 6px; height: 6px; background: var(--danger);
-            border-radius: 50%; position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%);
+            content: '';
+            width: 5px;
+            height: 5px;
+            background: var(--danger);
+            border-radius: 50%;
+            position: absolute;
+            bottom: 4px;
+            left: 50%;
+            transform: translateX(-50%);
         }
-        .days .selected.has-note::after { background: #fff; }
-        .note-input { display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px; }
-        .input-row { display: flex; gap: 8px; }
-        input {
-            padding: 8px 10px; border: 1px solid var(--border); background: var(--item-bg);
-            color: var(--text); border-radius: 6px; font-size: 14px;
+        .days .has-repeat::before {
+            content: '';
+            width: 5px;
+            height: 5px;
+            background: #f59e0b;
+            border-radius: 50%;
+            position: absolute;
+            top: 4px;
+            right: 5px;
         }
-        input[type="text"] { flex: 1; }
-        ul { list-style: none; padding: 0; margin: 0; flex: 1; }
+        .days .selected.has-note::after { background: #ffffff; }
+
+        .note-input {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .input-row {
+            display: flex;
+            gap: 8px;
+        }
+        input, select {
+            padding: 9px 10px;
+            border: 1px solid var(--border);
+            background: var(--item-bg);
+            color: var(--text);
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+        }
+        input:focus, select:focus { border-color: var(--accent); }
+        input[type="text"] { width: 100%; }
+        input[type="time"] { width: 105px; }
+        select { flex: 1; }
+
+        .primary-btn {
+            background: var(--accent);
+            color: #ffffff;
+            border: none;
+            padding: 9px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .primary-btn:hover { background: var(--accent-hover); }
+
+        ul { list-style: none; padding: 0; margin: 0; flex: 1; overflow-y: auto; }
         li {
-            background: var(--item-bg); padding: 10px; border-radius: 6px; margin-bottom: 8px;
-            display: flex; justify-content: space-between; align-items: center; gap: 10px;
+            background: var(--item-bg);
+            padding: 10px 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
         }
-        .note-info { display: flex; flex-direction: column; word-break: break-word; }
-        .note-time { font-size: 12px; color: var(--accent); font-weight: bold; margin-top: 2px; }
-        .delete-btn { background: var(--danger); padding: 4px 8px; font-size: 12px; }
+        .note-info {
+            display: flex;
+            flex-direction: column;
+            word-break: break-word;
+            gap: 3px;
+        }
+        .note-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 12px;
+        }
+        .note-time { color: var(--accent); font-weight: 600; }
+        .note-repeat-badge { color: #f59e0b; font-weight: 600; }
+
+        .delete-btn {
+            background: transparent;
+            color: var(--danger);
+            border: 1px solid var(--border);
+            padding: 4px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .delete-btn:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+        /* Модальные окна */
         .modal-backdrop {
-            position: fixed; inset: 0; background: rgba(0,0,0,0.6);
-            display: flex; justify-content: center; align-items: center; padding: 16px; z-index: 100;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            z-index: 1000;
         }
+        .modal-backdrop.open { display: flex; }
         .modal {
-            background: var(--card); padding: 24px; border-radius: 12px; max-width: 400px; width: 100%;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.25); display: flex; flex-direction: column; gap: 12px;
+            background: var(--card);
+            color: var(--text);
+            width: 100%;
+            max-width: 380px;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
         }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+        .modal-header h3 { margin: 0; font-size: 18px; }
+        .close-modal {
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 2px 6px;
+        }
+        .setting-btn {
+            width: 100%;
+            padding: 11px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--item-bg);
+            color: var(--text);
+            font-size: 14px;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .setting-btn:hover { background: var(--hover); }
     </style>
 </head>
 <body>
 
-<div id="authModal" class="modal-backdrop" style="display: none;">
-    <div class="modal">
-        <h3 style="margin: 0;">🔐 Доступ к календарю</h3>
-        <p style="margin: 0; font-size: 14px; color: var(--muted);">
-            Введи секретный ключ (путь из правил Firebase), чтобы синхронизировать записи:
-        </p>
-        <input type="text" id="secretKeyInput" placeholder="Например: moi_parol_9988">
-        <button id="saveKeyBtn">Подключить и загрузить</button>
+<div class="status-bar">
+    <div class="status-indicator">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">Подключение...</span>
     </div>
-</div>
-
-<div class="top-bar">
-    <span id="syncStatus" class="status-badge">⏳ Подключение...</span>
-    <div class="top-actions">
-        <button id="syncBtn" class="secondary-btn" title="Обновить из облака">🔄 Обновить</button>
-        <button id="changeKeyBtn" class="secondary-btn">🔑 Ключ</button>
-        <button id="notifPermBtn" class="secondary-btn">🔔 Уведомления</button>
-        <button id="themeToggleBtn" class="secondary-btn">🌙 Тема</button>
-    </div>
+    <button class="gear-btn" id="openSettingsBtn" title="Настройки">⚙️</button>
 </div>
 
 <div class="container">
     <div class="calendar-box">
         <div class="header">
-            <button id="prevMonth">&lt; Назад</button>
+            <button class="nav-btn" id="prevMonth">&lt;</button>
             <h2 id="monthYear" style="margin: 0; font-size: 18px;"></h2>
-            <button id="nextMonth">Вперёд &gt;</button>
+            <button class="nav-btn" id="nextMonth">&gt;</button>
         </div>
-        <div class="weekdays"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div></div>
+        <div class="weekdays">
+            <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div>
+        </div>
         <div class="days" id="daysGrid"></div>
     </div>
+
     <div class="notes-box">
-        <h3 id="selectedDateTitle" style="margin-top: 0;">Выберите дату</h3>
+        <h3 id="selectedDateTitle" style="margin: 0 0 12px 0; font-size: 16px;">Выберите дату</h3>
         <div class="note-input">
-            <input type="text" id="noteInput" placeholder="Текст записи...">
+            <input type="text" id="noteInput" placeholder="Новая запись...">
             <div class="input-row">
-                <input type="time" id="noteTime">
-                <button id="addNoteBtn" style="flex: 1;">Добавить</button>
+                <input type="time" id="noteTime" title="Время напоминания">
+                <select id="noteRepeat" title="Повтор события">
+                    <option value="none">Без повтора</option>
+                    <option value="yearly">Каждый год</option>
+                    <option value="monthly">Каждый месяц</option>
+                    <option value="weekly">Каждую неделю</option>
+                </select>
+                <button class="primary-btn" id="addNoteBtn">+</button>
             </div>
         </div>
         <ul id="notesList"></ul>
     </div>
 </div>
 
+<!-- Модальное окно настроек -->
+<div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>Настройки</h3>
+            <button class="close-modal" id="closeSettingsBtn">✕</button>
+        </div>
+        <button class="setting-btn" id="themeToggleBtn">
+            <span>Тема оформления</span>
+            <span id="themeLabel">Светлая</span>
+        </button>
+        <button class="setting-btn" id="notifPermBtn">
+            <span>Уведомления</span>
+            <span id="notifLabel">Включить</span>
+        </button>
+        <button class="setting-btn" id="syncNowBtn">
+            <span>Синхронизация</span>
+            <span>🔄 Обновить</span>
+        </button>
+        <button class="setting-btn" id="changeKeyBtn">
+            <span>Секретный ключ базы</span>
+            <span>🔑 Изменить</span>
+        </button>
+    </div>
+</div>
+
+<!-- Модальное окно ввода ключа -->
+<div class="modal-backdrop" id="keyModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>Доступ к базе</h3>
+        </div>
+        <p style="margin: 0; font-size: 13px; color: var(--muted);">
+            Введите секретный ключ, указанный в правилах (Rules) вашей Firebase Realtime Database:
+        </p>
+        <input type="password" id="secretKeyInput" placeholder="Например: moi_parol_9988">
+        <button class="primary-btn" id="saveKeyBtn" style="width: 100%;">Сохранить и войти</button>
+    </div>
+</div>
+
 <script>
     const BASE_URL = 'https://calendar-9ef3f-default-rtdb.europe-west1.firebasedatabase.app';
 
-    const monthYearEl = document.getElementById('monthYear'), daysGridEl = document.getElementById('daysGrid'),
-          selectedDateTitleEl = document.getElementById('selectedDateTitle'), noteInputEl = document.getElementById('noteInput'),
-          noteTimeEl = document.getElementById('noteTime'), notesListEl = document.getElementById('notesList'),
-          themeToggleBtn = document.getElementById('themeToggleBtn'), notifPermBtn = document.getElementById('notifPermBtn'),
-          syncStatusEl = document.getElementById('syncStatus'), authModal = document.getElementById('authModal'),
-          secretKeyInput = document.getElementById('secretKeyInput');
+    const monthYearEl = document.getElementById('monthYear');
+    const daysGridEl = document.getElementById('daysGrid');
+    const selectedDateTitleEl = document.getElementById('selectedDateTitle');
+    const noteInputEl = document.getElementById('noteInput');
+    const noteTimeEl = document.getElementById('noteTime');
+    const noteRepeatEl = document.getElementById('noteRepeat');
+    const notesListEl = document.getElementById('notesList');
+
+    const statusDotEl = document.getElementById('statusDot');
+    const statusTextEl = document.getElementById('statusText');
+
+    const settingsModal = document.getElementById('settingsModal');
+    const keyModal = document.getElementById('keyModal');
+    const secretKeyInput = document.getElementById('secretKeyInput');
+    const themeLabel = document.getElementById('themeLabel');
+    const notifLabel = document.getElementById('notifLabel');
 
     let currentDate = new Date();
     let selectedDateStr = formatDate(new Date());
-    let notes = {};
-    let secretKey = localStorage.getItem('fbCalendarSecretKey') || '';
+    let secretKey = localStorage.getItem('calendarSecretKey') || '';
 
-    const months = new Array('Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь');
+    // Структура хранения:
+    // data.notes: { "YYYY-MM-DD": [ { text, time, notified } ] }
+    // data.recurring: [ { id, text, time, repeat: 'yearly'|'monthly'|'weekly', startDate: 'YYYY-MM-DD', notifiedDate: '' } ]
+    let appData = { notes: {}, recurring: new Array() };
 
-    if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('sw.js').catch(() => {});
+    const months = new Array(
+        'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+        'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+    );
+
+    const repeatNames = {
+        yearly: 'Каждый год',
+        monthly: 'Каждый месяц',
+        weekly: 'Каждую неделю'
+    };
+
+    // --- СТАТУС СИНХРОНИЗАЦИИ ---
+    function setStatus(state, text) {
+        statusDotEl.className = 'status-dot ' + state;
+        statusTextEl.textContent = text;
     }
 
-    if (localStorage.getItem('calendarTheme') === 'dark') {
-        document.body.classList.add('dark');
-        themeToggleBtn.textContent = '☀️ Тема';
+    // --- ТЁМНАЯ ТЕМА ---
+    function applyTheme() {
+        const isDark = localStorage.getItem('calendarTheme') === 'dark';
+        document.body.classList.toggle('dark', isDark);
+        themeLabel.textContent = isDark ? '🌙 Тёмная' : '☀️ Светлая';
     }
-    themeToggleBtn.addEventListener('click', () => {
-        document.body.classList.toggle('dark');
-        const isDark = document.body.classList.contains('dark');
+    applyTheme();
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        const isDark = !document.body.classList.contains('dark');
         localStorage.setItem('calendarTheme', isDark ? 'dark' : 'light');
-        themeToggleBtn.textContent = isDark ? '☀️ Тема' : '🌙 Тема';
+        applyTheme();
     });
 
-    function updateNotifButton() {
-        if (!('Notification' in window)) { notifPermBtn.style.display = 'none'; return; }
-        if (Notification.permission === 'granted') notifPermBtn.textContent = '✅ Уведомления';
-    }
-    updateNotifButton();
-    notifPermBtn.addEventListener('click', () => Notification.requestPermission().then(updateNotifButton));
-
-    function playBeep() {
-        try {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)(), osc = ctx.createOscillator();
-            osc.type = 'sine'; osc.frequency.setValueAtTime(520, ctx.currentTime);
-            osc.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.3);
-        } catch (e) {}
-    }
-
-    setInterval(() => {
-        const now = new Date(), todayStr = formatDate(now),
-              currentTime = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`,
-              todayNotes = notes[todayStr];
-        if (!todayNotes) return;
-        let updated = false;
-        todayNotes.forEach(note => {
-            if (note.time === currentTime && !note.notified) {
-                note.notified = true; updated = true; playBeep();
-                if ('Notification' in window && Notification.permission === 'granted') new Notification('Напоминание', { body: note.text });
-                else alert(`⏰ Напоминание (${note.time}): ${note.text}`);
-            }
-        });
-        if (updated) { saveNotes(); if (selectedDateStr === todayStr) renderNotes(); }
-    }, 10000);
-
-    function getDbUrl() {
-        const cleanKey = secretKey.replace(/[^a-zA-Z0-9_-]/g, '');
-        return `${BASE_URL}/${cleanKey}/notes.json`;
-    }
-
-    async function loadNotes() {
-        if (!secretKey) {
-            authModal.style.display = 'flex';
-            syncStatusEl.textContent = '🔒 Нужен ключ';
+    // --- УВЕДОМЛЕНИЯ ---
+    function updateNotifUI() {
+        if (!('Notification' in window)) {
+            notifLabel.textContent = 'Не поддерживается';
             return;
         }
-        syncStatusEl.textContent = '⏳ Синхронизация...';
-        try {
-            const res = await fetch(getDbUrl());
-            if (!res.ok) throw new Error('Ошибка доступа (проверь ключ и Rules)');
-            const data = await res.json();
-            notes = data || {};
-            syncStatusEl.textContent = '☁️ Синхронизировано';
-            renderCalendar();
-            renderNotes();
-        } catch (err) {
-            syncStatusEl.textContent = '❌ Ошибка доступа';
-            alert('Не удалось загрузить данные. Проверь правильность секретного ключа и вкладку Rules в Firebase.');
-            authModal.style.display = 'flex';
+        if (Notification.permission === 'granted') {
+            notifLabel.textContent = '✅ Включены';
+        } else if (Notification.permission === 'denied') {
+            notifLabel.textContent = '🚫 Запрещены';
+        } else {
+            notifLabel.textContent = '🔔 Включить';
         }
     }
+    updateNotifUI();
 
-    async function saveNotes() {
-        if (!secretKey) return;
-        syncStatusEl.textContent = '⏳ Сохранение...';
-        try {
-            const res = await fetch(getDbUrl(), {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(notes)
-            });
-            if (!res.ok) throw new Error('Save failed');
-            syncStatusEl.textContent = '☁️ Сохранено';
-        } catch (err) {
-            syncStatusEl.textContent = '❌ Ошибка сохранения';
+    document.getElementById('notifPermBtn').addEventListener('click', () => {
+        if ('Notification' in window) {
+            Notification.requestPermission().then(updateNotifUI);
         }
-    }
+    });
+
+    // --- МОДАЛЬНЫЕ ОКНА ---
+    document.getElementById('openSettingsBtn').addEventListener('click', () => {
+        settingsModal.classList.add('open');
+    });
+    document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+        settingsModal.classList.remove('open');
+    });
+    settingsModal.addEventListener('click', (e) => {
+        if (e.target === settingsModal) settingsModal.classList.remove('open');
+    });
+
+    document.getElementById('changeKeyBtn').addEventListener('click', () => {
+        settingsModal.classList.remove('open');
+        secretKeyInput.value = secretKey;
+        keyModal.classList.add('open');
+    });
 
     document.getElementById('saveKeyBtn').addEventListener('click', () => {
         const val = secretKeyInput.value.trim();
         if (!val) return;
         secretKey = val;
-        localStorage.setItem('fbCalendarSecretKey', secretKey);
-        authModal.style.display = 'none';
-        loadNotes();
+        localStorage.setItem('calendarSecretKey', secretKey);
+        keyModal.classList.remove('open');
+        loadData();
     });
 
-    document.getElementById('changeKeyBtn').addEventListener('click', () => {
-        secretKeyInput.value = secretKey;
-        authModal.style.display = 'flex';
+    document.getElementById('syncNowBtn').addEventListener('click', () => {
+        settingsModal.classList.remove('open');
+        loadData();
     });
 
-    document.getElementById('syncBtn').addEventListener('click', loadNotes);
+    // --- СИНХРОНИЗАЦИЯ С FIREBASE ---
+    function getDbUrl() {
+        return `${BASE_URL}/${encodeURIComponent(secretKey)}/calendarData.json`;
+    }
 
-    function formatDate(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
-    function formatReadableDate(s) { const p = s.split('-'); return `${parseInt(p[2])} ${months[parseInt(p[1])-1].toLowerCase()} ${p[0]}`; }
+    async function loadData() {
+        if (!secretKey) {
+            setStatus('error', 'Нет ключа');
+            keyModal.classList.add('open');
+            return;
+        }
+        setStatus('syncing', 'Синхронизация...');
+        try {
+            const res = await fetch(getDbUrl());
+            if (!res.ok) throw new Error('Ошибка доступа');
+            const data = await res.json();
+            if (data) {
+                appData.notes = data.notes || {};
+                appData.recurring = Array.isArray(data.recurring) ? data.recurring : new Array();
+            } else {
+                // Миграция со старой версии v2, если была
+                const oldRes = await fetch(`${BASE_URL}/${encodeURIComponent(secretKey)}/notes.json`);
+                if (oldRes.ok) {
+                    const oldNotes = await oldRes.json();
+                    if (oldNotes) {
+                        appData.notes = oldNotes;
+                        await saveData();
+                    }
+                }
+            }
+            setStatus('online', 'Синхронизировано');
+            renderCalendar();
+            renderNotes();
+        } catch (err) {
+            setStatus('error', 'Ошибка доступа (проверьте ключ)');
+        }
+    }
+
+    async function saveData() {
+        if (!secretKey) return;
+        setStatus('syncing', 'Сохранение...');
+        try {
+            const res = await fetch(getDbUrl(), {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(appData)
+            });
+            if (!res.ok) throw new Error('Ошибка записи');
+            setStatus('online', 'Синхронизировано');
+        } catch (err) {
+            setStatus('error', 'Ошибка сохранения');
+        }
+    }
+
+    // --- ПОВТОРЯЮЩИЕСЯ СОБЫТИЯ ---
+    function parseDateObj(dateStr) {
+        const p = dateStr.split('-');
+        return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    }
+
+    function matchesRecurring(item, targetDateStr) {
+        if (targetDateStr < item.startDate) return false;
+        const start = parseDateObj(item.startDate);
+        const target = parseDateObj(targetDateStr);
+
+        if (item.repeat === 'yearly') {
+            return start.getMonth() === target.getMonth() && start.getDate() === target.getDate();
+        }
+        if (item.repeat === 'monthly') {
+            return start.getDate() === target.getDate();
+        }
+        if (item.repeat === 'weekly') {
+            return start.getDay() === target.getDay();
+        }
+        return false;
+    }
+
+    function getItemsForDate(dateStr) {
+        const result = new Array();
+        const regular = appData.notes[dateStr] || new Array();
+        regular.forEach((n, idx) => {
+            result.push({ ...n, isRecurring: false, regularIndex: idx });
+        });
+
+        appData.recurring.forEach((r) => {
+            if (matchesRecurring(r, dateStr)) {
+                result.push({
+                    ...r,
+                    isRecurring: true,
+                    notified: r.notifiedDate === dateStr
+                });
+            }
+        });
+
+        result.sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+        return result;
+    }
+
+    // --- ЗВУК И ТАЙМЕР НАПОМИНАНИЙ ---
+    function playBeep() {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, ctx.currentTime);
+            osc.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.3);
+        } catch (e) {}
+    }
+
+    setInterval(() => {
+        const now = new Date();
+        const todayStr = formatDate(now);
+        const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+        let updated = false;
+
+        // Обычные записи на сегодня
+        const todayNotes = appData.notes[todayStr] || new Array();
+        todayNotes.forEach(note => {
+            if (note.time === currentTime && !note.notified) {
+                note.notified = true;
+                updated = true;
+                triggerAlert(note.time, note.text);
+            }
+        });
+
+        // Повторяющиеся записи на сегодня
+        appData.recurring.forEach(item => {
+            if (matchesRecurring(item, todayStr) && item.time === currentTime && item.notifiedDate !== todayStr) {
+                item.notifiedDate = todayStr;
+                updated = true;
+                triggerAlert(item.time, item.text);
+            }
+        });
+
+        if (updated) {
+            saveData();
+            if (selectedDateStr === todayStr) renderNotes();
+        }
+    }, 10000);
+
+    function triggerAlert(time, text) {
+        playBeep();
+        if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification('Напоминание', { body: `${time} — ${text}` });
+        } else {
+            alert(`⏰ Напоминание (${time}): ${text}`);
+        }
+    }
+
+    // --- ОТРИСОВКА КАЛЕНДАРЯ И ЗАПИСЕЙ ---
+    function formatDate(d) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatReadableDate(s) {
+        const p = s.split('-');
+        return `${parseInt(p[2])} ${months[parseInt(p[1]) - 1].toLowerCase()} ${p[0]}`;
+    }
 
     function renderCalendar() {
         daysGridEl.innerHTML = '';
-        const year = currentDate.getFullYear(), month = currentDate.getMonth();
+        const year = currentDate.getFullYear();
+        const month = currentDate.getMonth();
+
         monthYearEl.textContent = `${months[month]} ${year}`;
+
         let firstDay = new Date(year, month, 1).getDay();
         if (firstDay === 0) firstDay = 7;
-        const daysInMonth = new Date(year, month + 1, 0).getDate(), todayStr = formatDate(new Date());
-        for (let i = 1; i < firstDay; i++) { const e = document.createElement('div'); e.classList.add('empty'); daysGridEl.appendChild(e); }
+
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const todayStr = formatDate(new Date());
+
+        for (let i = 1; i < firstDay; i++) {
+            const emptyDiv = document.createElement('div');
+            emptyDiv.classList.add('empty');
+            daysGridEl.appendChild(emptyDiv);
+        }
+
         for (let day = 1; day <= daysInMonth; day++) {
-            const dDiv = document.createElement('div'); dDiv.textContent = day;
-            const dStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
-            if (dStr === todayStr) dDiv.classList.add('today');
-            if (dStr === selectedDateStr) dDiv.classList.add('selected');
-            if (notes[dStr] && notes[dStr].length > 0) dDiv.classList.add('has-note');
-            dDiv.addEventListener('click', () => { selectedDateStr = dStr; renderCalendar(); renderNotes(); });
-            daysGridEl.appendChild(dDiv);
+            const dayDiv = document.createElement('div');
+            dayDiv.textContent = day;
+            const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+            if (dateStr === todayStr) dayDiv.classList.add('today');
+            if (dateStr === selectedDateStr) dayDiv.classList.add('selected');
+
+            const hasRegular = appData.notes[dateStr] && appData.notes[dateStr].length > 0;
+            const hasRec = appData.recurring.some(r => matchesRecurring(r, dateStr));
+
+            if (hasRegular) dayDiv.classList.add('has-note');
+            if (hasRec) dayDiv.classList.add('has-repeat');
+
+            dayDiv.addEventListener('click', () => {
+                selectedDateStr = dateStr;
+                renderCalendar();
+                renderNotes();
+            });
+
+            daysGridEl.appendChild(dayDiv);
         }
     }
 
     function renderNotes() {
         selectedDateTitleEl.textContent = formatReadableDate(selectedDateStr);
         notesListEl.innerHTML = '';
-        (notes[selectedDateStr] || new Array()).forEach((item, index) => {
-            const li = document.createElement('li'), info = document.createElement('div'); info.classList.add('note-info');
-            const span = document.createElement('span'); span.textContent = item.text; info.appendChild(span);
-            if (item.time) {
-                const tSpan = document.createElement('span'); tSpan.classList.add('note-time');
-                tSpan.textContent = `⏰ ${item.time}` + (item.notified ? ' (выполнено)' : ''); info.appendChild(tSpan);
+
+        const items = getItemsForDate(selectedDateStr);
+        items.forEach((item) => {
+            const li = document.createElement('li');
+            const infoDiv = document.createElement('div');
+            infoDiv.classList.add('note-info');
+
+            const span = document.createElement('span');
+            span.textContent = item.text;
+            infoDiv.appendChild(span);
+
+            if (item.time || item.isRecurring) {
+                const metaDiv = document.createElement('div');
+                metaDiv.classList.add('note-meta');
+
+                if (item.time) {
+                    const tSpan = document.createElement('span');
+                    tSpan.classList.add('note-time');
+                    tSpan.textContent = `⏰ ${item.time}` + (item.notified ? ' ✓' : '');
+                    metaDiv.appendChild(tSpan);
+                }
+
+                if (item.isRecurring) {
+                    const rSpan = document.createElement('span');
+                    rSpan.classList.add('note-repeat-badge');
+                    rSpan.textContent = `🔁 ${repeatNames[item.repeat] || 'Повтор'}`;
+                    metaDiv.appendChild(rSpan);
+                }
+
+                infoDiv.appendChild(metaDiv);
             }
-            const del = document.createElement('button'); del.textContent = '✕'; del.classList.add('delete-btn');
-            del.onclick = () => {
-                notes[selectedDateStr].splice(index, 1);
-                if (!notes[selectedDateStr].length) delete notes[selectedDateStr];
-                renderCalendar(); renderNotes(); saveNotes();
+
+            const delBtn = document.createElement('button');
+            delBtn.textContent = '✕';
+            delBtn.classList.add('delete-btn');
+            delBtn.onclick = () => {
+                if (item.isRecurring) {
+                    if (!confirm('Удалить это повторяющееся событие со всех дат?')) return;
+                    appData.recurring = appData.recurring.filter(r => r.id !== item.id);
+                } else {
+                    appData.notes[selectedDateStr].splice(item.regularIndex, 1);
+                    if (appData.notes[selectedDateStr].length === 0) {
+                        delete appData.notes[selectedDateStr];
+                    }
+                }
+                saveData();
+                renderCalendar();
+                renderNotes();
             };
-            li.appendChild(info); li.appendChild(del); notesListEl.appendChild(li);
+
+            li.appendChild(infoDiv);
+            li.appendChild(delBtn);
+            notesListEl.appendChild(li);
         });
     }
 
     function addNote() {
-        const text = noteInputEl.value.trim(), time = noteTimeEl.value;
+        const text = noteInputEl.value.trim();
+        const time = noteTimeEl.value;
+        const repeat = noteRepeatEl.value;
         if (!text) return;
-        if (!notes[selectedDateStr]) notes[selectedDateStr] = new Array();
-        notes[selectedDateStr].push({ text, time: time || null, notified: false });
-        notes[selectedDateStr].sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
-        noteInputEl.value = ''; noteTimeEl.value = '';
-        renderCalendar(); renderNotes(); saveNotes();
+
+        if (repeat === 'none') {
+            if (!appData.notes[selectedDateStr]) {
+                appData.notes[selectedDateStr] = new Array();
+            }
+            appData.notes[selectedDateStr].push({
+                text: text,
+                time: time || null,
+                notified: false
+            });
+        } else {
+            appData.recurring.push({
+                id: Date.now().toString(),
+                text: text,
+                time: time || null,
+                repeat: repeat,
+                startDate: selectedDateStr,
+                notifiedDate: ''
+            });
+        }
+
+        noteInputEl.value = '';
+        noteTimeEl.value = '';
+        noteRepeatEl.value = 'none';
+
+        saveData();
+        renderCalendar();
+        renderNotes();
     }
 
-    document.getElementById('prevMonth').addEventListener('click', () => { currentDate.setMonth(currentDate.getMonth() - 1); renderCalendar(); });
-    document.getElementById('nextMonth').addEventListener('click', () => { currentDate.setMonth(currentDate.getMonth() + 1); renderCalendar(); });
+    document.getElementById('prevMonth').addEventListener('click', () => {
+        currentDate.setMonth(currentDate.getMonth() - 1);
+        renderCalendar();
+    });
+    document.getElementById('nextMonth').addEventListener('click', () => {
+        currentDate.setMonth(currentDate.getMonth() + 1);
+        renderCalendar();
+    });
     document.getElementById('addNoteBtn').addEventListener('click', addNote);
-    noteInputEl.addEventListener('keypress', e => { if (e.key === 'Enter') addNote(); });
+    noteInputEl.addEventListener('keypress', e => {
+        if (e.key === 'Enter') addNote();
+    });
+
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
 
     renderCalendar();
     renderNotes();
-    loadNotes();
+    loadData();
 </script>
+
 </body>
 </html>
